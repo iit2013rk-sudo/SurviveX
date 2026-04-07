@@ -1,0 +1,208 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String         @id @default(cuid())
+  email          String         @unique
+  passwordHash   String?
+  oauthProvider  String?
+  createdAt      DateTime       @default(now())
+  profile        Profile?
+  subscription   Subscription?
+  scenarioRuns   ScenarioRun[]
+  reports        Report[]
+  shareLinks     ShareLink[]
+  analyticsEvents AnalyticsEvent[]
+}
+
+model Profile {
+  id               String   @id @default(cuid())
+  userId            String   @unique
+  displayName       String
+  avatarUrl         String?
+  favoriteScenario  String?
+  reactionScore     Float    @default(0)
+  streakCount       Int      @default(0)
+  badges            Json
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Subscription {
+  id         String   @id @default(cuid())
+  userId      String   @unique
+  planId      String
+  status      String
+  renewsAt    DateTime?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Scenario {
+  id                 String             @id
+  title              String
+  category           String
+  difficulty         String
+  setting            String
+  threatType         String
+  description        String
+  baseSurvivalRate   Float
+  estimatedDuration  Int
+  accessLevel        String
+  visualTheme        String
+  audioTheme         String?
+  timerMode          String
+  nodeTemplates      Json
+  optionPools        OptionPool[]
+  variationRules     ScenarioVariation[]
+  assets             ScenarioAsset[]
+  runs               ScenarioRun[]
+}
+
+model ScenarioTemplate {
+  id            String   @id @default(cuid())
+  scenarioId     String
+  templateData   Json
+}
+
+model ScenarioRun {
+  id            String        @id @default(cuid())
+  userId         String?
+  scenarioId     String
+  startedAt      DateTime      @default(now())
+  completedAt    DateTime?
+  stateSnapshot  Json
+  result         Result?
+  runSteps       RunStep[]
+  decisionLogs   DecisionLog[]
+  user           User?         @relation(fields: [userId], references: [id])
+  scenario       Scenario      @relation(fields: [scenarioId], references: [id])
+}
+
+model RunStep {
+  id             String      @id @default(cuid())
+  runId          String
+  nodeId         String
+  narrative      String
+  timerSeconds   Int
+  reactionMs     Int
+  run            ScenarioRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+}
+
+model DecisionLog {
+  id             String      @id @default(cuid())
+  runId          String
+  stepId         String
+  optionId       String
+  reactionMs     Int
+  effects        Json
+  run            ScenarioRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+}
+
+model Result {
+  id              String      @id @default(cuid())
+  runId           String      @unique
+  outcome         String
+  survivalPercent Float
+  realismNote     String
+  panicScore      Float
+  reactionScore   Float
+  analysis        Json
+  run             ScenarioRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+}
+
+model Leaderboard {
+  id         String   @id @default(cuid())
+  period     String
+  metric     String
+  entries    Json
+  updatedAt  DateTime @updatedAt
+}
+
+model Badge {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  title       String
+  description String
+  icon        String
+}
+
+model Report {
+  id             String   @id @default(cuid())
+  userId          String
+  runId           String
+  reportJson      Json
+  pdfUrl          String?
+  createdAt       DateTime @default(now())
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ShareLink {
+  id             String   @id @default(cuid())
+  userId          String
+  runId           String
+  slug            String   @unique
+  createdAt       DateTime @default(now())
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AnalyticsEvent {
+  id             String   @id @default(cuid())
+  userId          String?
+  eventType       String
+  payload         Json
+  createdAt       DateTime @default(now())
+  user            User?    @relation(fields: [userId], references: [id])
+}
+
+model AdminSetting {
+  key            String   @id
+  value          Json
+  updatedAt      DateTime @updatedAt
+}
+
+model PricingPlan {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  name           String
+  monthlyPrice   Float
+  yearlyPrice    Float?
+  featureList    Json
+}
+
+model LegalPage {
+  id             String   @id @default(cuid())
+  type           String   @unique
+  content        String
+  version        String
+  updatedAt      DateTime @updatedAt
+}
+
+model ScenarioAsset {
+  id             String   @id @default(cuid())
+  scenarioId      String
+  type           String
+  url            String
+  metadata       Json
+  scenario       Scenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+}
+
+model OptionPool {
+  id             String   @id @default(cuid())
+  scenarioId      String
+  nodeId         String
+  options        Json
+  scenario       Scenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+}
+
+model ScenarioVariation {
+  id             String   @id @default(cuid())
+  scenarioId      String
+  hook           String
+  rule           Json
+  scenario       Scenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+}
